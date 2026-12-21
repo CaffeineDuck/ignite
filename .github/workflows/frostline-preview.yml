@@ -55,7 +55,7 @@ jobs:
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/shell-dl
       - run: mkdir -p "$RUNNER_TEMP/shell" && tar -xzf "$RUNNER_TEMP/shell-dl/shell.tgz" -C "$RUNNER_TEMP/shell"
-      - uses: crowd-volt/frostline/preview@PREVIEW_REF
+      - uses: crowd-volt/frostline/preview@851b96ac5c434e607834d3b96e8ce32fc55874dc  # feat/pr-previews until a release ships it
         with:
           version: v0.2.0
           rn-shell: ${{ runner.temp }}/shell/HelloWorld.app
