@@ -1,0 +1,31 @@
+# The screens a pull request preview compares. Each takeScreenshot names one state; the preview runs this flow on the base
+# commit and on the pull request's head, and shows the states that changed.
+appId: com.helloworld
+name: Preview states
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible: "Tap to log in!"
+    timeout: 60000
+- takeScreenshot: login
+- tapOn: "ignite@infinite.red"
+- eraseText: 19
+- tapOn: "Tap to log in!"
+- assertVisible: "can't be blank"
+- takeScreenshot: login-error
+- tapOn: "Enter your email address"
+- inputText: "reviewer@example.com"
+- tapOn: "Tap to log in!"
+- assertVisible: "Your app, almost ready for launch!"
+- extendedWaitUntil:
+    visible: "Save Password?"
+    timeout: 5000
+    optional: true
+- runFlow:
+    when:
+      visible: "Save Password?"
+    commands:
+      - tapOn: "Not Now"
+- takeScreenshot: welcome

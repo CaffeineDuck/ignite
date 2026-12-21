@@ -1,0 +1,49 @@
+# The React Native shell for Frostline previews: one Release build for the arm64 iOS simulator, made on macOS. Pull request
+# previews put each commit's JavaScript into it on Linux (frostline rn push), so a pull request that changes only JavaScript
+# needs no Mac. Rebuild it when native code changes: a native package, its version, app.json or a config plugin.
+name: frostline-shell
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - boilerplate/package.json
+      - boilerplate/package-lock.json
+      - boilerplate/app.json
+      - boilerplate/app.config.ts
+permissions:
+  contents: read
+jobs:
+  shell:
+    runs-on: macos-26
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: boilerplate
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+      - name: Install JS dependencies
+        run: s=$SECONDS; npm ci --no-audit --no-fund --loglevel=error; echo "npm ci: $((SECONDS-s)) s"
+      - name: Prebuild and pods
+        run: |
+          s=$SECONDS; npx expo prebuild -p ios --no-install; echo "prebuild: $((SECONDS-s)) s"
+          s=$SECONDS; (cd ios && pod install); echo "pod install: $((SECONDS-s)) s"
+      - name: Build HelloWorld.app (Release, arm64 simulator, unsigned)
+        run: |
+          s=$SECONDS
+          xcodebuild build -workspace ios/HelloWorld.xcworkspace -scheme HelloWorld -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO -derivedDataPath build/dd -quiet
+          echo "xcodebuild: $((SECONDS-s)) s"
+          tar -C build/dd/Build/Products/Release-iphonesimulator -czf "$RUNNER_TEMP/shell.tgz" HelloWorld.app
+          ls -l "$RUNNER_TEMP/shell.tgz"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frostline-rn-shell
+          path: ${{ runner.temp }}/shell.tgz
+          retention-days: 90
