@@ -98,7 +98,7 @@ const $bottomContainer: ThemedStyle<ViewStyle> = ({ colors, spacing }) => ({
 const $welcomeLogo: ThemedStyle<ImageStyle> = ({ spacing }) => ({
   height: 88,
   width: "100%",
-  marginBottom: spacing.xxl,
+  marginBottom: spacing.md,
 })
 
 const $welcomeFace: ImageStyle = {
@@ -111,5 +111,6 @@ const $welcomeFace: ImageStyle = {
 }
 
 const $welcomeHeading: ThemedStyle<TextStyle> = ({ spacing }) => ({
-  marginBottom: spacing.md,
+  marginBottom: spacing.xl,
+  textAlign: "center",
 })
