@@ -16,7 +16,7 @@ on:
       - boilerplate/app.json
       - boilerplate/app.config.ts
 permissions:
-  contents: read
+  contents: write   # the shell goes on the release frostline-shell
 jobs:
   shell:
     runs-on: ${{ inputs.runner || 'macos-26' }}
@@ -52,3 +52,12 @@ jobs:
           name: frostline-rn-shell
           path: ${{ runner.temp }}/shell.tgz
           retention-days: 90
+      - name: Attach it to the release frostline-shell
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          gh release view frostline-shell -R "$REPO" > /dev/null 2>&1 ||
+            gh release create frostline-shell -R "$REPO" --target "$SHA" --title "Frostline RN shell" --notes "Release build for the arm64 iOS simulator"
+          gh release upload frostline-shell "$RUNNER_TEMP/shell.tgz" -R "$REPO" --clobber
