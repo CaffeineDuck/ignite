@@ -1,0 +1,65 @@
+# Pull request previews with Frostline: the app at the pull request's base and at its head, on GitHub's free arm64 Linux
+# runner, with a page of the screens that changed. The JavaScript of each commit goes into one React Native release build
+# (the frostline-shell workflow's artifact), so only a native change needs a Mac.
+#
+# Safe for a fork's pull request: pull_request (never pull_request_target), no secrets, and a token that GitHub makes
+# read-only for a fork. The comment is posted only for a branch of this repository; a fork's result is the job summary
+# and the page artifact.
+name: frostline-preview
+on:
+  pull_request:
+permissions:
+  contents: read
+  actions: read          # the shell build's artifact, from another run
+  pull-requests: write   # the summary comment (read-only on a fork's pull request: no comment there)
+concurrency:
+  group: frostline-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  preview:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: head
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+      - name: Install both commits' JS dependencies
+        run: |
+          s=$SECONDS
+          (cd base/boilerplate && npm ci --no-audit --no-fund --loglevel=error) &
+          (cd head/boilerplate && npm ci --no-audit --no-fund --loglevel=error) &
+          wait -n && wait -n
+          echo "npm ci, both: $((SECONDS-s)) s"
+      - name: Find the newest React Native shell
+        id: shell
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          run=$(gh api "repos/$REPO/actions/workflows/frostline-shell.yml/runs?branch=master&status=success&per_page=1" --jq '.workflow_runs[0].id')
+          [[ $run =~ ^[0-9]+$ ]] || { echo "::error::No successful frostline-shell run on master: run it once (workflow_dispatch)"; exit 1; }
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: frostline-rn-shell
+          run-id: ${{ steps.shell.outputs.run }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/shell-dl
+      - run: mkdir -p "$RUNNER_TEMP/shell" && tar -xzf "$RUNNER_TEMP/shell-dl/shell.tgz" -C "$RUNNER_TEMP/shell"
+      - uses: crowd-volt/frostline/preview@PREVIEW_REF
+        with:
+          version: v0.2.0
+          rn-shell: ${{ runner.temp }}/shell/HelloWorld.app
+          base-project: base/boilerplate
+          head-project: head/boilerplate
+          base-flow: base/boilerplate/.maestro/preview/states.yaml
+          head-flow: head/boilerplate/.maestro/preview/states.yaml
