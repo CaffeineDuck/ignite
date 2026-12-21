@@ -28,7 +28,8 @@ jobs:
         with:
           node-version: 22
       - name: Install JS dependencies
-        run: s=$SECONDS; npm ci --no-audit --no-fund --loglevel=error; echo "npm ci: $((SECONDS-s)) s"
+        run: |
+          s=$SECONDS; npm ci --no-audit --no-fund --loglevel=error; echo "npm ci: $((SECONDS-s)) s"
       - name: Prebuild and pods
         run: |
           s=$SECONDS; npx expo prebuild -p ios --no-install; echo "prebuild: $((SECONDS-s)) s"
