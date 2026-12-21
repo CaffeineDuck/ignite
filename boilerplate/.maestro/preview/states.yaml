@@ -18,7 +18,7 @@ name: Preview states
 - tapOn: "Enter your email address"
 - inputText: "reviewer@example.com"
 - tapOn: "Tap to log in!"
-- assertVisible: "Your app, almost ready for launch!"
+- assertVisible: "Let's go!"
 - extendedWaitUntil:
     visible: "Save Password?"
     timeout: 5000
