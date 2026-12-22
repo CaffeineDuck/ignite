@@ -16,7 +16,7 @@ on:
       - boilerplate/app.json
       - boilerplate/app.config.ts
 permissions:
-  contents: write   # the shell goes on the release frostline-shell
+  contents: read
 jobs:
   shell:
     runs-on: ${{ inputs.runner || 'macos-26' }}
@@ -38,26 +38,17 @@ jobs:
         run: |
           s=$SECONDS; npx expo prebuild -p ios --no-install; echo "prebuild: $((SECONDS-s)) s"
           s=$SECONDS; (cd ios && pod install); echo "pod install: $((SECONDS-s)) s"
-      - name: Build HelloWorld.app (Release, arm64 simulator, unsigned)
+      - name: Build HelloWorld.app (Debug, arm64 simulator, unsigned)
         run: |
           s=$SECONDS
-          xcodebuild build -workspace ios/HelloWorld.xcworkspace -scheme HelloWorld -configuration Release \
+          xcodebuild build -workspace ios/HelloWorld.xcworkspace -scheme HelloWorld -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
             CODE_SIGNING_ALLOWED=NO -derivedDataPath build/dd -quiet
           echo "xcodebuild: $((SECONDS-s)) s"
-          tar -C build/dd/Build/Products/Release-iphonesimulator -czf "$RUNNER_TEMP/shell.tgz" HelloWorld.app
+          tar -C build/dd/Build/Products/Debug-iphonesimulator -czf "$RUNNER_TEMP/shell.tgz" HelloWorld.app
           ls -l "$RUNNER_TEMP/shell.tgz"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: frostline-rn-shell
+          name: frostline-rn-debug
           path: ${{ runner.temp }}/shell.tgz
           retention-days: 90
-      - name: Attach it to the release frostline-shell
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          SHA: ${{ github.sha }}
-        run: |
-          gh release view frostline-shell -R "$REPO" > /dev/null 2>&1 ||
-            gh release create frostline-shell -R "$REPO" --target "$SHA" --title "Frostline RN shell" --notes "Release build for the arm64 iOS simulator"
-          gh release upload frostline-shell "$RUNNER_TEMP/shell.tgz" -R "$REPO" --clobber
